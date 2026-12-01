@@ -73,6 +73,9 @@ public class SubscriptionService {
         String subscription = "";
         List<String> userLinks = new ArrayList<>();
         for(Server server: serverRepository.findAll()){
+            if (!server.isEnabled()) {
+                continue;
+            }
             try{
                 ListResponse<String> response = webService.get(String.format("%s/panel/api/clients/links/%s",
                         ServerApiUtils.uri(server), user.getName()), ServerApiUtils.authHeader(server), new ParameterizedTypeReference<ListResponse<String>>(){}).join();

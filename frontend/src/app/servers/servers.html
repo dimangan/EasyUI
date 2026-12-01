@@ -8,7 +8,7 @@
       <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#refresh" /></svg>
       Обновить
     </button>
-    <button class="primary" (click)="open()">
+    <button class="primary" [disabled]="busy()" (click)="open()">
       <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#plus" /></svg>
       Добавить сервер
     </button>
@@ -34,6 +34,7 @@
           <th>Доступ SSH</th>
           <th>3X-UI</th>
           <th>Статус</th>
+          <th>Включён</th>
           <th>Настройка</th>
           <th>Действия</th>
         </tr>
@@ -86,9 +87,17 @@
                 {{ status(server.status) }}
               </span>
             </td>
+            <td>
+              <span class="badge" [class.badge-success]="server.enabled">
+                {{ server.enabled ? 'Да' : 'Нет' }}
+              </span>
+            </td>
             <td class="setup-state">{{ setupState(server.setupState) }}</td>
             <td>
               <div class="actions">
+                <button class="link-button" [disabled]="busy() || server.status === 'SETUP_IN_PROGRESS'" (click)="open(server)">
+                  Редактировать
+                </button>
                 @if (canOpen(server)) {
                   <a [routerLink]="['/servers', server.id, 'inbounds']">Инбаунды</a>
                 } @else {
@@ -120,16 +129,16 @@
 }
 <dialog
   #dialog
-  (cancel)="clearSecrets()"
+  (cancel)="onCancel($event)"
   (close)="clearSecrets()"
   aria-labelledby="server-dialog-title"
 >
-  <form #form="ngForm" (ngSubmit)="create(form.valid)">
-    <h2 id="server-dialog-title">Добавить сервер</h2>
+  <form #form="ngForm" (ngSubmit)="save(form.valid)">
+    <h2 id="server-dialog-title">{{ editingId() === null ? 'Добавить сервер' : 'Редактировать сервер' }}</h2>
     <div class="form-grid">
       <label>
         Название
-        <input name="name" required [(ngModel)]="name" />
+        <input name="name" required [readOnly]="editingId() !== null" [(ngModel)]="name" />
       </label>
       <label>
         Пользователь SSH
@@ -140,10 +149,13 @@
         <input
           name="password"
           type="password"
-          required
+          [required]="editingId() === null"
           autocomplete="new-password"
           [(ngModel)]="password"
         />
+        @if (editingId() !== null) {
+          <span class="muted">Оставьте пустым, чтобы сохранить текущий пароль.</span>
+        }
       </label>
       <label>
         IP-адрес
@@ -151,7 +163,7 @@
       </label>
       <label>
         Порт SSH
-        <input name="port" type="number" min="1" max="65535" step="1" required [(ngModel)]="port" />
+        <input name="port" type="number" min="1" max="65535" step="1" required [readOnly]="editingId() !== null" [(ngModel)]="port" />
       </label>
       <label>
         Домен
@@ -159,32 +171,39 @@
       </label>
     </div>
     <label class="check">
-      <input type="checkbox" name="useKey" [(ngModel)]="useKey" />
-      Указать пару ключей
+      <input type="checkbox" name="enabled" [(ngModel)]="enabled" />
+      Сервер включён
     </label>
-    @if (useKey) {
-      <div class="form-grid">
-        <label class="wide">
-          Название ключа
-          <input name="keyName" required [(ngModel)]="keyName" />
-        </label>
-        <label class="wide">
-          Публичный ключ
-          <textarea name="publicKey" required [(ngModel)]="publicKey"></textarea>
-        </label>
-        <label class="wide">
-          Приватный ключ
-          <textarea name="privateKey" required [(ngModel)]="privateKey"></textarea>
-        </label>
-      </div>
+    <p class="muted">Отключённый сервер не участвует в подписках, настройке инбаундов и сборе трафика пользователей.</p>
+    @if (editingId() === null) {
+      <label class="check">
+        <input type="checkbox" name="useKey" [(ngModel)]="useKey" />
+        Указать пару ключей
+      </label>
+      @if (useKey) {
+        <div class="form-grid">
+          <label class="wide">
+            Название ключа
+            <input name="keyName" required [(ngModel)]="keyName" />
+          </label>
+          <label class="wide">
+            Публичный ключ
+            <textarea name="publicKey" required [(ngModel)]="publicKey"></textarea>
+          </label>
+          <label class="wide">
+            Приватный ключ
+            <textarea name="privateKey" required [(ngModel)]="privateKey"></textarea>
+          </label>
+        </div>
+      }
     }
     @if (formError()) {
       <p class="error" role="alert">{{ formError() }}</p>
     }
     <div class="dialog-actions">
-      <button type="button" class="secondary" (click)="close()">Отмена</button>
+      <button type="button" class="secondary" [disabled]="busy()" (click)="close()">Отмена</button>
       <button class="primary" type="submit" [disabled]="busy() || !form.valid">
-        {{ busy() ? 'Сохранение…' : 'Добавить' }}
+        {{ busy() ? 'Сохранение…' : editingId() === null ? 'Добавить' : 'Сохранить' }}
       </button>
     </div>
   </form>

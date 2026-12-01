@@ -25,12 +25,14 @@ export class ServersComponent {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly formError = signal('');
+  readonly editingId = signal<number | null>(null);
   name = '';
   username = '';
   password = '';
   host = '';
   port = 22;
   domain = '';
+  enabled = true;
   useKey = false;
   keyName = '';
   publicKey = '';
@@ -105,7 +107,18 @@ export class ServersComponent {
     );
   }
 
-  open(): void {
+  open(server?: Server): void {
+    if (this.busy() || server?.status === 'SETUP_IN_PROGRESS') return;
+    this.editingId.set(server?.id ?? null);
+    this.name = server?.name ?? '';
+    this.username = server?.username ?? '';
+    this.host = server?.host ?? '';
+    this.port = server?.port ?? 22;
+    this.domain = server?.domain ?? '';
+    this.enabled = server?.enabled ?? true;
+    this.useKey = false;
+    this.keyName = '';
+    this.clearSecrets();
     this.formError.set('');
     this.dialog().nativeElement.showModal();
   }
@@ -117,21 +130,31 @@ export class ServersComponent {
   }
 
   close(): void {
+    if (this.busy()) return;
     this.clearSecrets();
     this.dialog().nativeElement.close();
   }
 
-  create(valid: boolean | null): void {
+  onCancel(event: Event): void {
+    if (this.busy()) event.preventDefault();
+    else this.clearSecrets();
+  }
+
+  save(valid: boolean | null): void {
     if (!valid || !Number.isInteger(this.port) || this.port < 1 || this.port > 65535 || this.busy())
       return;
+    if (!this.name.trim() || !this.username.trim() || !this.host.trim() || !this.domain.trim())
+      return;
+    const editingId = this.editingId();
     const body: CreateServer = {
       name: this.name,
-      username: this.username,
+      username: this.username.trim(),
       password: this.password,
-      host: this.host,
+      host: this.host.trim(),
       port: this.port,
-      domain: this.domain,
-      ...(this.useKey
+      domain: this.domain.trim(),
+      enabled: this.enabled,
+      ...(editingId === null && this.useKey
         ? {
             securedKey: {
               name: this.keyName,
@@ -144,7 +167,16 @@ export class ServersComponent {
     this.clearSecrets();
     this.busy.set(true);
     this.formError.set('');
-    this.api.create(body).subscribe({
+    const request = editingId === null
+      ? this.api.create(body)
+      : this.api.update(editingId, {
+          host: body.host,
+          domain: body.domain,
+          username: body.username,
+          password: body.password,
+          enabled: body.enabled
+        });
+    request.subscribe({
       next: () => {
         this.busy.set(false);
         this.close();
@@ -158,9 +190,13 @@ export class ServersComponent {
         this.error.set('');
         this.refresh();
       },
-      error: () => {
+      error: (error) => {
         this.busy.set(false);
-        this.formError.set('Не удалось добавить сервер. Повторите ввод пароля и ключей.');
+        this.formError.set(error.status === 409
+          ? 'Сервер настраивается. Дождитесь завершения настройки и повторите редактирование.'
+          : editingId === null
+          ? 'Не удалось добавить сервер. Повторите ввод пароля и ключей.'
+          : 'Не удалось сохранить сервер. Проверьте данные и повторите ввод нового пароля, если меняли его.');
       }
     });
   }

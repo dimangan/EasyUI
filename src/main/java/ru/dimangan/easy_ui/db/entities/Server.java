@@ -32,6 +32,13 @@ public class Server {
     private String name;
 
     /**
+     * Участие сервера в подписках, настройке инбаундов и сборе трафика пользователей.
+     */
+    @Builder.Default
+    @Column(name = "enabled", nullable = false, columnDefinition = "boolean default true")
+    private boolean enabled = true;
+
+    /**
      * Статус сервера
      */
     @Enumerated(EnumType.STRING)
@@ -126,6 +133,7 @@ public class Server {
                 .host(serverDTO.getHost())
                 .port(serverDTO.getPort())
                 .domain(serverDTO.getDomain())
+                .enabled(serverDTO.isEnabled())
                 .status(ServerStatus.WAITING_FOR_SETUP)
                 .setupState(ServerSetupState.NOT_CONFIGURED)
                 .openPorts(new HashSet<>())

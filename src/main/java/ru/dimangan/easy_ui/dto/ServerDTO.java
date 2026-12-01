@@ -1,11 +1,13 @@
 package ru.dimangan.easy_ui.dto;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import jakarta.annotation.Nonnull;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.hibernate.validator.constraints.IpAddress;
 import ru.dimangan.easy_ui.db.entities.Server;
 import ru.dimangan.easy_ui.enums.ServerSetupState;
@@ -13,9 +15,12 @@ import ru.dimangan.easy_ui.enums.ServerStatus;
 
 @Data
 @AllArgsConstructor
+@NoArgsConstructor(onConstructor_ = @JsonCreator)
 @Builder
 public class ServerDTO {
     private Long id;
+    @Builder.Default
+    private boolean enabled = true;
     @Nonnull
     private String name;
     @Nonnull
@@ -44,6 +49,7 @@ public class ServerDTO {
     public static ServerDTO buildFromServer(Server server){
         return ServerDTO.builder()
                 .id(server.getId())
+                .enabled(server.isEnabled())
                 .name(server.getName())
                 .username(server.getUsername())
                 .password(server.getPassword())

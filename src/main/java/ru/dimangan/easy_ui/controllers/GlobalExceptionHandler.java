@@ -7,10 +7,22 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    /**
+     * Возвращает HTTP 400 для некорректных полей запроса.
+     *
+     * @param e ошибка валидации
+     * @return ответ с сообщением об ошибке
+     */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<@NonNull ErrorResponse> handleValidationException(MethodArgumentNotValidException e) {
+        return ResponseEntity.badRequest().body(new ErrorResponse("Некорректные данные запроса", 400));
+    }
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<@NonNull ErrorResponse> handleStatusException(ResponseStatusException e) {

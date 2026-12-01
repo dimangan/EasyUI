@@ -41,6 +41,9 @@ public class UserInboundService {
         List<UserInboundsRequest.ServerInbounds> userInbounds = new ArrayList<>();
         List<UserInboundsRequest.ServerReference> unavailableServers = new ArrayList<>();
         for (Server server : serverRepository.findAll()) {
+            if (!server.isEnabled()) {
+                continue;
+            }
             var reference = new UserInboundsRequest.ServerReference(server.getId(), server.getName());
             try {
                 var client = webService.get(String.format("%s/panel/api/clients/get/%s", ServerApiUtils.uri(server), user.getName()), ServerApiUtils.authHeader(server), MapObjectResponse.class).join();
@@ -80,6 +83,9 @@ public class UserInboundService {
         for(UserInboundsRequest.ServerInbounds change: userInbounds.getChanges()){
             try{
                 Server server = serverRepository.findById(change.getServer().getId()).orElseThrow(ServerNotFoundException::new);
+                if (!server.isEnabled()) {
+                    continue;
+                }
                 List<Integer> inboundsToPeek = change.getInbounds().stream()
                         .filter(inbound -> !inbound.isPeeked() && inbound.isNewPeeked())
                         .map(Inbound::getId)

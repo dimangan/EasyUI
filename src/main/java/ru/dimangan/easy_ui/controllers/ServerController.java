@@ -1,8 +1,10 @@
 package ru.dimangan.easy_ui.controllers;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import ru.dimangan.easy_ui.dto.ServerDTO;
+import ru.dimangan.easy_ui.dto.UpdateServerRequest;
 import ru.dimangan.easy_ui.services.server.ServerService;
 import ru.dimangan.easy_ui.services.server.ServerSetupService;
 
@@ -18,6 +20,18 @@ public class ServerController {
     @PostMapping("/create")
     public ServerDTO create(@RequestBody ServerDTO serverDTO){
         return serverService.createServer(serverDTO);
+    }
+
+    /**
+     * Обновляет параметры подключения и флаг включения сервера.
+     *
+     * @param serverId идентификатор сервера
+     * @param request новые параметры сервера
+     * @return сохранённые данные сервера
+     */
+    @PutMapping("/update/{serverId}")
+    public ServerDTO update(@PathVariable Long serverId, @Valid @RequestBody UpdateServerRequest request) {
+        return serverService.updateServer(serverId, request);
     }
 
     @DeleteMapping("/delete/{serverId}")

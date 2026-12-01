@@ -62,6 +62,9 @@ public class UserService {
         List<User> users = userRepository.findAll();
         Map<String, BigDecimal> usernameTotalTraffic = new HashMap<>();
         for(Server server: serverRepository.findAll()){
+            if (!server.isEnabled()) {
+                continue;
+            }
             try{
                 ListResponse<Map<String, Object>> response = webService.get(String.format("%s/panel/api/clients/list", ServerApiUtils.uri(server)), ServerApiUtils.authHeader(server),
                         new ParameterizedTypeReference<ListResponse<Map<String, Object>>>(){}).join();
